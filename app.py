@@ -105,16 +105,73 @@ def filter_cars(cars: list[dict[str, Any]], prefs: dict[str, Any], sources: list
     return sorted(out, key=lambda item: (-item["potrivire"], item.get("price") or float("inf")))
 
 
-st.markdown("<div class='eyebrow'>CĂUTARE AUTO, ÎNTR-UN SINGUR LOC</div>", unsafe_allow_html=True)
-st.title("Găsește mașina potrivită.")
-st.caption("Compară anunțurile după criteriile tale și deschide oferta direct pe site-ul sursă.")
-st.markdown("""<style>
-    .stApp {background: #f5f6f8; color: #18202c}
-    .block-container {max-width: 1200px; padding-top: 2.5rem}
-    .eyebrow {font-size:.72rem; letter-spacing:.15em; font-weight:700; color:#63738a}
-    div[data-testid="stMetric"] {background:#fff; padding:16px 18px; border:1px solid #e5e9ef; border-radius:12px}
-    div[data-testid="stVerticalBlockBorderWrapper"] {background:#fff; border-radius:14px; border-color:#e5e9ef}
-</style>""", unsafe_allow_html=True)
+st.markdown("""
+<style>
+  :root {
+    color-scheme: dark;
+    --page: #0b1018;
+    --panel: #121b27;
+    --panel-raised: #172333;
+    --border: #29384a;
+    --text: #f4f7fb;
+    --muted: #b2c0d1;
+    --accent: #42e2c2;
+    --accent-strong: #14b899;
+  }
+  html, body, [data-testid="stAppViewContainer"] {
+    background: var(--page) !important;
+    color: var(--text) !important;
+    color-scheme: dark;
+  }
+  [data-testid="stHeader"] { background: rgba(11,16,24,.88) !important; }
+  [data-testid="stMain"] { background: radial-gradient(ellipse at 78% 0%, #14302e 0%, transparent 32%), var(--page) !important; }
+  .block-container { max-width: 1280px; padding: 2rem 2rem 4rem; }
+  h1, h2, h3, h4, p, li, label, [data-testid="stMarkdownContainer"] { color: var(--text); }
+  h1 { font-size: clamp(2.2rem, 5vw, 3.55rem) !important; font-weight: 760 !important; letter-spacing: -.055em !important; line-height: 1.08 !important; }
+  h2 { font-size: 1.55rem !important; font-weight: 700 !important; letter-spacing: -.025em !important; }
+  h3 { font-size: 1.15rem !important; font-weight: 680 !important; }
+  [data-testid="stCaptionContainer"], small { color: var(--muted) !important; }
+  .hero { padding: 1.7rem 0 1.25rem; }
+  .eyebrow { display:inline-flex; align-items:center; gap:.55rem; color:var(--accent); font-size:.76rem; letter-spacing:.17em; font-weight:800; text-transform:uppercase; margin-bottom:.7rem; }
+  .eyebrow:before { content:''; width:8px; height:8px; border-radius:99px; background:var(--accent); box-shadow:0 0 16px var(--accent); }
+  .hero-copy { color:var(--muted) !important; font-size:1.05rem; max-width:680px; line-height:1.7; margin-top:.8rem; }
+  [data-testid="stForm"], [data-testid="stVerticalBlockBorderWrapper"] {
+    background: linear-gradient(145deg, rgba(22,34,49,.96), rgba(15,24,36,.96)) !important;
+    border: 1px solid var(--border) !important; border-radius:18px !important;
+  }
+  [data-testid="stForm"] { padding:1.1rem 1.2rem .85rem; box-shadow:0 18px 55px rgba(0,0,0,.22); }
+  [data-testid="stVerticalBlockBorderWrapper"] { padding:.8rem 1rem; margin:.75rem 0; box-shadow:0 12px 34px rgba(0,0,0,.16); transition:transform .18s ease,border-color .18s ease; }
+  [data-testid="stVerticalBlockBorderWrapper"]:hover { border-color:#456176 !important; transform:translateY(-2px); }
+  [data-testid="stWidgetLabel"] p, [data-testid="stWidgetLabel"] label, label, .stCheckbox p { color:#e5edf7 !important; font-weight:600 !important; }
+  [data-baseweb="input"], [data-baseweb="select"] > div, [data-testid="stTextInput"] input {
+    background:#0d1520 !important; color:#f7f9fc !important; border-color:#34465a !important; border-radius:10px !important;
+  }
+  [data-baseweb="select"] *, [data-baseweb="popover"] *, [role="listbox"] *, [role="option"] { color:#f4f7fb !important; background-color:#121b27; }
+  input::placeholder, textarea::placeholder { color:#94a6ba !important; opacity:1 !important; }
+  [data-testid="stSlider"] [data-baseweb="slider"] { color:var(--accent) !important; }
+  [data-testid="stCheckbox"] svg { color:var(--accent) !important; }
+  [data-testid="stFormSubmitButton"] button, [data-testid="stLinkButton"] a, .stButton > button {
+    border:0 !important; border-radius:10px !important; font-weight:750 !important;
+    background:linear-gradient(110deg,var(--accent),#78f0d6) !important; color:#071510 !important;
+    box-shadow:0 8px 24px rgba(20,184,153,.18); transition:filter .15s ease,transform .15s ease;
+  }
+  [data-testid="stFormSubmitButton"] button:hover, [data-testid="stLinkButton"] a:hover, .stButton > button:hover { filter:brightness(1.08); transform:translateY(-1px); color:#071510 !important; }
+  [data-testid="stMetric"] { background:#0d1520 !important; padding:15px 17px !important; border:1px solid var(--border) !important; border-radius:14px !important; }
+  [data-testid="stMetricLabel"] *, [data-testid="stMetricDelta"] * { color:var(--muted) !important; }
+  [data-testid="stMetricValue"] { color:var(--accent) !important; font-weight:760 !important; }
+  [data-testid="stAlert"] { background:#14202d !important; border:1px solid #34465a !important; color:var(--text) !important; border-radius:12px; }
+  hr { border-color:var(--border) !important; }
+  [data-testid="stExpander"] { background:#111a26 !important; border:1px solid var(--border) !important; border-radius:14px !important; }
+  [data-testid="stExpander"] summary, [data-testid="stExpander"] summary p { color:#eaf1fa !important; }
+  a { color:var(--accent) !important; }
+  @media (max-width:700px) { .block-container { padding:1rem 1rem 3rem; } [data-testid="stForm"] { padding:.7rem; } }
+</style>
+<section class="hero">
+  <div class="eyebrow">Căutare auto, într-un singur loc</div>
+  <h1>Găsește mașina potrivită.</h1>
+  <p class="hero-copy">Compară anunțurile după criteriile tale și deschide oferta direct pe site-ul sursă.</p>
+</section>
+""", unsafe_allow_html=True)
 
 cars, connection_status = load_cars()
 st.caption(f"● {connection_status}")
