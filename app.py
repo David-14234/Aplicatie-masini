@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from typing import Any
+from urllib.parse import quote_plus
 
 import pandas as pd
 import streamlit as st
@@ -20,6 +21,17 @@ DEMO_CARS: list[dict[str, Any]] = [
     {"id": "demo-4", "title": "Toyota Corolla 1.8 Hybrid Active", "brand": "Toyota", "model": "Corolla", "year": 2021, "price": 18600, "mileage": 56300, "fuel": "Hibrid", "transmission": "Automată", "color": "Alb", "location": "Brașov", "source": "Autovit", "url": None, "demo": True, "image_url": None, "description": "Exemplu demonstrativ · consum redus, istoric verificabil"},
     {"id": "demo-5", "title": "Dacia Duster 1.3 TCe Journey", "brand": "Dacia", "model": "Duster", "year": 2022, "price": 16700, "mileage": 47500, "fuel": "Benzină", "transmission": "Automată", "color": "Verde", "location": "Iași", "source": "OLX", "url": None, "demo": True, "image_url": None, "description": "Exemplu demonstrativ · echipare Journey"},
 ]
+
+SOURCE_DOMAINS = {"Autovit": "autovit.ro", "OLX": "olx.ro", "Publi24": "publi24.ro"}
+
+
+def demo_search_url(car: dict[str, Any]) -> str | None:
+    """Ofertele demo nu au permalink; oferă o căutare vizată pe sursa lor."""
+    domain = SOURCE_DOMAINS.get(car.get("source"))
+    if not domain:
+        return None
+    query = " ".join(str(car.get(key, "")) for key in ("brand", "model", "year"))
+    return f"https://www.google.com/search?q={quote_plus(f'site:{domain} {query}')}"
 
 @st.cache_resource
 def get_supabase():
@@ -223,11 +235,14 @@ else:
             with right:
                 st.metric("Potrivire", f"{car['potrivire']}%")
                 if car.get("demo"):
-                    st.caption("Exemplu demo · nu are un anunț real asociat")
+                    search_url = demo_search_url(car)
+                    if search_url:
+                        st.link_button("Caută pe " + str(car.get("source")) + " ↗", search_url, use_container_width=True)
+                    st.caption("Exemplu demo · butonul caută oferte similare, nu deschide anunțul exact.")
                 elif car.get("url"):
                     st.link_button("Vezi anunțul ↗", car["url"], use_container_width=True)
                 else:
                     st.caption("Lipsește linkul direct către anunț")
 
 with st.expander("Despre date și surse"):
-    st.write("Această versiune caută în anunțurile disponibile în tabelul Supabase `car_listings`. Nu colectează automat anunțuri de pe site-uri; importul trebuie făcut prin API-uri sau feed-uri permise de fiecare platformă. Fără configurarea Supabase, aplicația afișează date demonstrative marcate ca atare.")
+    st.write("Fără configurarea Supabase, vezi oferte demonstrative. Butonul lor caută modele similare pe platforma indicată, nu duce la o ofertă exactă. Pentru link direct la un anunț, tabelul `car_listings` trebuie să conțină URL-ul individual în coloana `url`. Aplicația nu colectează automat anunțuri; importul se configurează separat prin API sau feed permis de platformă.")
