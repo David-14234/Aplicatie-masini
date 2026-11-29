@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from typing import Any
+from urllib.parse import quote_plus
 
 import pandas as pd
 import streamlit as st
@@ -14,12 +15,23 @@ load_dotenv()
 st.set_page_config(page_title="AutoRadar", page_icon="🚘", layout="wide")
 
 DEMO_CARS: list[dict[str, Any]] = [
-    {"id": "demo-1", "title": "Dacia Duster 1.3 TCe Prestige", "brand": "Dacia", "model": "Duster", "year": 2021, "price": 14900, "mileage": 68500, "fuel": "Benzină", "transmission": "Manuală", "color": "Gri", "location": "București", "source": "Autovit", "url": "https://www.autovit.ro/", "image_url": None, "description": "Exemplu demonstrativ · cameră marșarier, istoric service"},
-    {"id": "demo-2", "title": "Dacia Duster 1.5 Blue dCi Comfort", "brand": "Dacia", "model": "Duster", "year": 2020, "price": 13200, "mileage": 82000, "fuel": "Diesel", "transmission": "Manuală", "color": "Alb", "location": "Cluj-Napoca", "source": "OLX", "url": "https://www.olx.ro/auto-masini-moto-ambarcatiuni/autoturisme/", "image_url": None, "description": "Exemplu demonstrativ · un singur proprietar"},
-    {"id": "demo-3", "title": "Volkswagen Golf 1.5 TSI Life", "brand": "Volkswagen", "model": "Golf", "year": 2022, "price": 17950, "mileage": 41200, "fuel": "Benzină", "transmission": "Automată", "color": "Albastru", "location": "Timișoara", "source": "Publi24", "url": "https://www.publi24.ro/anunturi/auto-moto/masini-second-hand/", "image_url": None, "description": "Exemplu demonstrativ · cutie DSG, garanție"},
-    {"id": "demo-4", "title": "Toyota Corolla 1.8 Hybrid Active", "brand": "Toyota", "model": "Corolla", "year": 2021, "price": 18600, "mileage": 56300, "fuel": "Hibrid", "transmission": "Automată", "color": "Alb", "location": "Brașov", "source": "Autovit", "url": "https://www.autovit.ro/", "image_url": None, "description": "Exemplu demonstrativ · consum redus, istoric verificabil"},
-    {"id": "demo-5", "title": "Dacia Duster 1.3 TCe Journey", "brand": "Dacia", "model": "Duster", "year": 2022, "price": 16700, "mileage": 47500, "fuel": "Benzină", "transmission": "Automată", "color": "Verde", "location": "Iași", "source": "OLX", "url": "https://www.olx.ro/auto-masini-moto-ambarcatiuni/autoturisme/", "image_url": None, "description": "Exemplu demonstrativ · echipare Journey"},
+    {"id": "demo-1", "title": "Dacia Duster 1.3 TCe Prestige", "brand": "Dacia", "model": "Duster", "year": 2021, "price": 14900, "mileage": 68500, "fuel": "Benzină", "transmission": "Manuală", "color": "Gri", "location": "București", "source": "Autovit", "url": None, "demo": True, "image_url": None, "description": "Exemplu demonstrativ · cameră marșarier, istoric service"},
+    {"id": "demo-2", "title": "Dacia Duster 1.5 Blue dCi Comfort", "brand": "Dacia", "model": "Duster", "year": 2020, "price": 13200, "mileage": 82000, "fuel": "Diesel", "transmission": "Manuală", "color": "Alb", "location": "Cluj-Napoca", "source": "OLX", "url": None, "demo": True, "image_url": None, "description": "Exemplu demonstrativ · un singur proprietar"},
+    {"id": "demo-3", "title": "Volkswagen Golf 1.5 TSI Life", "brand": "Volkswagen", "model": "Golf", "year": 2022, "price": 17950, "mileage": 41200, "fuel": "Benzină", "transmission": "Automată", "color": "Albastru", "location": "Timișoara", "source": "Publi24", "url": None, "demo": True, "image_url": None, "description": "Exemplu demonstrativ · cutie DSG, garanție"},
+    {"id": "demo-4", "title": "Toyota Corolla 1.8 Hybrid Active", "brand": "Toyota", "model": "Corolla", "year": 2021, "price": 18600, "mileage": 56300, "fuel": "Hibrid", "transmission": "Automată", "color": "Alb", "location": "Brașov", "source": "Autovit", "url": None, "demo": True, "image_url": None, "description": "Exemplu demonstrativ · consum redus, istoric verificabil"},
+    {"id": "demo-5", "title": "Dacia Duster 1.3 TCe Journey", "brand": "Dacia", "model": "Duster", "year": 2022, "price": 16700, "mileage": 47500, "fuel": "Benzină", "transmission": "Automată", "color": "Verde", "location": "Iași", "source": "OLX", "url": None, "demo": True, "image_url": None, "description": "Exemplu demonstrativ · echipare Journey"},
 ]
+
+SOURCE_DOMAINS = {"Autovit": "autovit.ro", "OLX": "olx.ro", "Publi24": "publi24.ro"}
+
+
+def listing_search_url(car: dict[str, Any]) -> str | None:
+    """Demo-urile nu au anunț individual; caută textul lor pe sursa afișată."""
+    domain = SOURCE_DOMAINS.get(car.get("source"))
+    if not domain:
+        return None
+    query = " ".join(str(car.get(field, "")) for field in ("brand", "model", "year"))
+    return f"https://www.google.com/search?q={quote_plus(f'site:{domain} {query}')}"
 
 
 @st.cache_resource
@@ -223,7 +235,11 @@ else:
                     st.write(car["description"])
             with right:
                 st.metric("Potrivire", f"{car['potrivire']}%")
-                if car.get("url"):
+                if car.get("demo"):
+                    search_url = listing_search_url(car)
+                    if search_url:
+                        st.link_button("Caută pe " + str(car.get("source")) + " ↗", search_url, use_container_width=True)
+                elif car.get("url"):
                     st.link_button("Vezi anunțul ↗", car["url"], use_container_width=True)
 
 with st.expander("Despre date și surse"):
